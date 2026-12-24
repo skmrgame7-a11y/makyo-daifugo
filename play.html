@@ -1,0 +1,449 @@
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100f18"><title>魔境大富豪</title>
+<style>:root{--gold:#eac47d;--edge:#92734888;--panel:#191721e6;--ink:#fff3dc;--felt:#103c34}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#541732,transparent 72%),repeating-linear-gradient(45deg,#ffffff03 0 1px,transparent 1px 12px),#100f18;color:var(--ink);font:clamp(14px,1.24vw,20px) system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);height:100vh;height:100dvh}
+main{max-width:1380px;height:100%;margin:auto;display:flex;flex-direction:column;padding:clamp(6px,2vh,28px) 3vw;overflow:auto}
+aside{display:none}
+@media(orientation:portrait){main{display:none}aside{display:grid;place-items:center;height:100%;color:var(--gold)}}
+button,input{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:7px;background:#282330;padding:.55em .8em;min-height:40px;min-width:0;accent-color:var(--gold)}
+button{cursor:pointer;font-weight:600}
+button:active,button:focus-visible{outline:2px solid var(--gold)}
+.gold{color:#2b1515;background:linear-gradient(120deg,#bf8b49,#ffe3a3 52%,#c79752)}
+.active{color:var(--gold);border-color:var(--gold);background:#432137}
+header,.options,.bio{display:flex;align-items:center;gap:1em}
+header{border-bottom:1px solid var(--edge);padding-bottom:1.6vh}
+h1,h2,h3,b{font-family:'Noto Serif CJK JP','Yu Mincho',serif;margin:0;letter-spacing:.08em}
+header small{margin-left:auto}
+small,footer,label,p,b{color:var(--gold);font-size:.94em}
+article{text-align:center;margin:auto}
+article button{min-width:15em}
+h1{font-size:min(10vw,18vh);margin:.14em 0;color:#ffedbc;text-shadow:0 4px #5d202a,0 0 1em #e6a14a66}
+h2{font-size:1.5em;margin:.4em 0;overflow-wrap:anywhere}
+.divider{display:flex;align-items:center;color:var(--gold);gap:.8em;margin:1vh auto 5vh}
+.divider:before,.divider:after{content:'';flex:1;border-top:1px solid var(--edge)}
+footer{margin-top:7vh;font:12px system-ui;letter-spacing:.16em}
+.body{flex:1;display:grid;align-items:center;padding:2vh 0}
+.split,.pair,.catalog{display:grid;gap:1.5vw;grid-template-columns:38fr 62fr}
+section{border:1px solid var(--edge);border-radius:12px;padding:clamp(10px,2vw,36px);background:var(--panel);min-width:0}
+.pair{grid-template-columns:1fr 1fr;margin:.6em 0 1em;gap:.65em}
+.pair:last-child{margin-bottom:0}
+.pair button{min-height:clamp(44px,9vh,90px);padding:.4em}
+.bio{justify-content:center;text-align:center;flex-direction:column;gap:.75em;background:linear-gradient(145deg,#351826,#14121c)}
+.bio p{margin:.4em 0 0}
+.seal{width:clamp(70px,15vh,160px);aspect-ratio:1;border:3px double var(--gold);border-radius:50%;display:grid;place-content:center;box-shadow:0 0 0 5px #ffffff09}
+.wine{background:radial-gradient(#8d2942,#380e20)}
+.jade{background:repeating-linear-gradient(45deg,#165147 0 5px,#14483f 5px 10px)}
+.seal strong{font:clamp(32px,7vh,80px)/1 serif;color:#ffe5b1}
+.seal small{font-size:12px}
+.form,.settings{display:grid;align-items:center;grid-template-columns:auto 1fr;gap:clamp(6px,2vh,20px) 1em}
+.options{gap:.4em}
+.options>*{flex:1}
+.options input{width:0;flex:2;background:#100d15}
+.settings{width:min(600px,95%);margin:auto}
+.settings p,.settings small:last-child{grid-column:span 2;margin:.3em 0}
+.catalog{grid-template-columns:repeat(3,1fr)}
+.table{position:relative;height:100%;min-height:228px;background:radial-gradient(ellipse,var(--felt),#071f1c);border:4px double var(--edge);border-radius:40%}
+.table>*{position:absolute;transform:translate(-50%,-50%);left:50%;top:50%}
+.seat{width:30%;border:1px solid var(--gold);border-radius:8px;text-align:center;padding:.5em;overflow-wrap:anywhere}
+.seat small{display:block;font-size:.86em}
+.seat:nth-child(2){top:82%}.seat:nth-child(3){left:16%}.seat:nth-child(4){top:18%}.seat:nth-child(5){left:84%}
+@media(max-height:430px){.bio{gap:.4em}.bio h2{margin:.1em}section{padding:10px}.options button{padding:.35em}.form{gap:6px}.seat{padding:.25em}.body{padding:1vh 0}}
+</style><body><main></main><aside>↻　端末を横向きにしてください</aside><script type=module>const version='0.1.0'
+
+// DiveⅡCore 0.2.0
+const FORMAT = "diveiigame.save";
+const ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const VERSION = /^\d+\.\d+\.\d+$/;
+const fail = (code, extra = {}) => ({ ok: false, code, ...extra });
+const good = (extra = {}) => ({ ok: true, ...extra });
+
+function createSaveStore({gameId, appVersion, schemaVersion=1, validate,
+    storage=globalThis.localStorage, legacy=null, now=()=>Date.now(),
+    maxChars=1000000, backupIntervalMs=300000}) {
+  if (!ID.test(gameId) || !VERSION.test(appVersion) || !Number.isSafeInteger(schemaVersion) ||
+      schemaVersion<1 || typeof validate!=="function" || !storage ||
+      !Number.isSafeInteger(maxChars) || maxChars<1 ||
+      !Number.isFinite(backupIntervalMs) || backupIntervalMs<0) throw new TypeError("Invalid save configuration");
+  const prefix = "diveiigame:"+gameId+":";
+  const keys = Object.fromEntries(["main","auto","previous","manual","before","legacy-original"].map(k=>[k,prefix+k]));
+  if (legacy && (typeof legacy.key!=="string" || !legacy.key || legacy.key.startsWith("diveiigame:") ||
+      typeof legacy.convert!=="function")) throw new TypeError("Invalid legacy mapping");
+  let loaded=false, baseline=null;
+  const get=k=>storage.getItem(k);
+  const put=(k,v)=>{storage.setItem(k,v); if (get(k)!==v) throw new Error("Readback mismatch");};
+  function decode(raw) {
+    if(raw===null) return fail("EMPTY");
+    if(typeof raw!=="string" || raw.length>maxChars) return fail("TOO_LARGE");
+    try {
+      const v=JSON.parse(raw);
+      if(!v || v.format!==FORMAT) return fail("BAD_FORMAT");
+      if(v.gameId!==gameId) return fail("WRONG_GAME");
+      if(("slot" in v||"versionId" in v||"parentVersionId" in v)&&!identityOK(v,"main"))return fail("BAD_IDENTITY");
+      if(!Number.isSafeInteger(v.schemaVersion) || v.schemaVersion<1) return fail("BAD_SCHEMA");
+      if(v.schemaVersion!==schemaVersion) return fail(v.schemaVersion>schemaVersion?"FUTURE_SCHEMA":"OLD_SCHEMA");
+      if(typeof v.appVersion!=="string" || !VERSION.test(v.appVersion) ||
+         !Number.isSafeInteger(v.revision) || v.revision<1 ||
+         typeof v.savedAt!=="string" || !Number.isFinite(Date.parse(v.savedAt)) ||
+         !Object.hasOwn(v,"payload") || validate(v.payload)!==true) return fail("INVALID_DATA");
+      return good({record:v});
+    } catch { return fail("INVALID_DATA"); }
+  }
+  function encode(payload,revision) {
+    try{
+      // Reject non-JSON values rather than silently converting numbers to null or dropping fields.
+      const raw=JSON.stringify({format:FORMAT,gameId,schemaVersion,appVersion,
+        ...stamp(decode(baseline).record),revision,savedAt:new Date(now()).toISOString(),payload},(k,v)=>{
+          if(v===undefined || typeof v==="function" || typeof v==="symbol" ||
+             (typeof v==="number"&&!Number.isFinite(v))) throw new Error("Invalid JSON value");
+          return v;
+        });
+      return decode(raw).ok?good({raw,record:JSON.parse(raw)}):fail("INVALID_DATA");
+    } catch {return fail("INVALID_DATA");}
+  }
+  function legacyChanged(){
+    if(!legacy) return false;
+    const kept=get(keys["legacy-original"]);
+    return kept!==null && get(legacy.key)!==kept;
+  }
+  function listBackups(){
+    try {
+      return good({backups:["auto","previous","manual","before"].map(slot=>{
+        const result=decode(get(keys[slot]));return {slot,...result};
+      })});
+    } catch {return fail("STORAGE_UNAVAILABLE");}
+  }
+  function load(){
+    loaded=false;
+    try{
+      const raw=get(keys.main), result=decode(raw);
+      baseline=raw; loaded=true;
+      if(legacyChanged()) return fail("LEGACY_CHANGED",{current:result,backups:listBackups()});
+      if(raw===null){
+        if(get(keys["legacy-original"])!==null) return fail("RECOVERY_REQUIRED",{backups:listBackups()});
+        if(legacy && get(legacy.key)!==null) return fail("LEGACY_AVAILABLE",{backups:listBackups()});
+        const backups=listBackups();
+        if(!backups.ok) return backups;
+        if(backups.backups.some(x=>x.code!=="EMPTY")) return fail("RECOVERY_REQUIRED",{backups});
+      }
+      return result.ok?result:{...result,backups:listBackups()};
+    }catch {loaded=false;return fail("STORAGE_UNAVAILABLE");}
+  }
+  function freshAllowed(){
+    if(legacy && get(legacy.key)!==null) return false;
+    return ["auto","previous","manual","before","legacy-original"].every(slot=>get(keys[slot])===null);
+  }
+  function guard(){
+    if(!loaded) return fail("LOAD_REQUIRED");
+    if(get(keys.main)!==baseline) return fail("CONFLICT");
+    if(legacyChanged()) return fail("LEGACY_CHANGED");
+    return good();
+  }
+  function rotate(raw,critical) {
+    if(raw===null || !decode(raw).ok) return good();
+    try{
+      const auto=get(keys.auto), old=decode(auto);
+      if(!critical && old.ok && now()-Date.parse(old.record.savedAt)<backupIntervalMs) return good();
+      if(old.ok) put(keys.previous,auto);
+      put(keys.auto,raw);
+      return good();
+    }catch{return fail("BACKUP_FAILED");}
+  }
+  function writeMain(raw){
+    try{put(keys.main,raw);baseline=raw;return decode(raw);}
+    catch{loaded=false;return fail("WRITE_FAILED_OR_UNVERIFIED");}
+  }
+  function save(payload,{critical=false}={}){
+    try{
+      const g=guard();if(!g.ok)return g;
+      const current=decode(baseline);
+      if(!current.ok && !(baseline===null&&freshAllowed()))return fail("RECOVERY_REQUIRED");
+      const next=encode(payload,current.ok?current.record.revision+1:1);
+      if(!next.ok)return next;
+      const backup=rotate(baseline,critical);
+      if(critical&&!backup.ok)return backup;
+      const result=writeMain(next.raw);
+      return result.ok?{...result,backupOk:backup.ok}:result;
+    }catch{return fail("STORAGE_UNAVAILABLE");}
+  }
+  function manualBackup(){
+    try{
+      const g=guard();if(!g.ok)return g;
+      if(!decode(baseline).ok)return fail("NO_VALID_SAVE");
+      put(keys.manual,baseline);return good();
+    }catch{return fail("BACKUP_FAILED");}
+  }
+  function exportSave(){
+    try{const raw=get(keys.main);const result=decode(raw);return result.ok?good({raw,record:result.record}):result;}
+    catch{return fail("STORAGE_UNAVAILABLE");}
+  }
+  function previewImport(raw){return decode(raw);}
+  // An import/restore overwrites the main record ONLY after an explicit caller confirmation.
+  // Future/old schema records are not downgraded by this generic module.
+  function replaceWith(raw,{confirmed=false}={}){
+    if(confirmed!==true)return fail("CONFIRM_REQUIRED");
+    try{
+      const g=guard();if(!g.ok)return g;
+      const incoming=decode(raw);if(!incoming.ok)return incoming;
+      const current=decode(baseline);
+      if(["FUTURE_SCHEMA","OLD_SCHEMA","WRONG_GAME"].includes(current.code))return fail("INCOMPATIBLE_CURRENT");
+      const next=encode(incoming.record.payload,Math.max(current.ok?current.record.revision:0,incoming.record.revision)+1);
+      if(!next.ok)return next;
+      if(baseline!==null){
+        // Prevent a repeated recovery from overwriting an earlier unresolved recovery copy.
+        const before=get(keys.before);
+        if(before!==null && before!==baseline) return fail("BEFORE_EXISTS_EXPORT_FIRST");
+        try{put(keys.before,baseline);}catch{return fail("BACKUP_FAILED");}
+      }
+      return writeMain(next.raw);
+    }catch{return fail("STORAGE_UNAVAILABLE");}
+  }
+  function restore(slot,options){
+    if(!["auto","previous","manual","before"].includes(slot))return fail("BAD_SLOT");
+    try{return replaceWith(get(keys[slot]),options);}catch{return fail("STORAGE_UNAVAILABLE");}
+  }
+  function exportRecovery(slot){
+    if(!["before","legacy-original","main","auto","previous","manual"].includes(slot))return fail("BAD_SLOT");
+    try{const raw=get(keys[slot]);return raw===null?fail("EMPTY"):good({raw});}catch{return fail("STORAGE_UNAVAILABLE");}
+  }
+  function clearRecoveryCopy({confirmed=false,exportedRaw}={}){
+    if(confirmed!==true || typeof exportedRaw!=="string")return fail("CONFIRM_REQUIRED");
+    try{
+      if(get(keys.before)!==exportedRaw)return fail("CONFLICT");
+      storage.removeItem(keys.before);
+      return get(keys.before)===null?good():fail("WRITE_FAILED_OR_UNVERIFIED");
+    }catch{return fail("STORAGE_UNAVAILABLE");}
+  }
+  function migrateLegacy({confirmed=false}={}){
+    if(confirmed!==true)return fail("CONFIRM_REQUIRED");
+    if(!legacy)return fail("NO_LEGACY_MAPPING");
+    try{
+      const g=guard();if(!g.ok)return g;
+      if(baseline!==null)return fail("MAIN_EXISTS");
+      if(get(keys["legacy-original"])!==null)return fail("RECOVERY_REQUIRED");
+      if(["auto","previous","manual","before"].some(slot=>get(keys[slot])!==null))return fail("RECOVERY_REQUIRED");
+      const raw=get(legacy.key);
+      if(raw===null)return fail("EMPTY");
+      if(raw.length>maxChars)return fail("TOO_LARGE");
+      let payload;
+      try{payload=legacy.convert(JSON.parse(raw));}catch{return fail("INVALID_LEGACY");}
+      const next=encode(payload,1);if(!next.ok)return next;
+      try{put(keys["legacy-original"],raw);}catch{return fail("BACKUP_FAILED");}
+      // Recheck old data and main before writing; localStorage is not a transactional lock.
+      if(get(legacy.key)!==raw||get(keys.main)!==null)return fail("CONFLICT");
+      return writeMain(next.raw);
+    }catch{return fail("STORAGE_UNAVAILABLE");}
+  }
+  return {load,save,listBackups,manualBackup,exportSave,previewImport,importSave:replaceWith,
+    restore,exportRecovery,clearRecoveryCopy,migrateLegacy,keys:Object.freeze(keys)};
+}
+// DiveⅡCore 0.2.0. Revision identity is independent of device clocks.
+function stamp(previous, slot='main') {
+  return {slot,versionId:crypto.randomUUID(),parentVersionId:previous?.versionId??null}
+}
+function identityOK(r,slot) {
+  const id=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(x)
+  return r.slot===slot && id(r.versionId) && (r.parentVersionId===null||id(r.parentVersionId)) && r.parentVersionId!==r.versionId
+}
+// Compare validated snapshots only. Unknown ancestry must never discard either branch.
+function compareVersions(a,b){
+  if(!a||!b||!identityOK(a,a.slot)||!identityOK(b,a.slot)||a.gameId!==b.gameId||a.schemaVersion!==b.schemaVersion)throw Error('incompatible')
+  if(a.versionId===b.versionId&&JSON.stringify(a)===JSON.stringify(b))return {status:'duplicate',keep:[a]}
+  if(a.parentVersionId===b.versionId&&a.revision===b.revision+1)return {status:'stale',keep:[a]}
+  if(b.parentVersionId===a.versionId&&b.revision===a.revision+1)return {status:'next',keep:[b]}
+  return {status:'conflict',keep:[a,b]}
+}
+
+
+const defs={
+ actors:{raven:{name:'鴉の伯爵',power:'revolt'},moon:{name:'月の占師',power:'bind'}},
+ powers:{revolt:'革命',bind:'しばり',slash:'辻斬り'},
+ items:{blade:{name:'妖刀',power:'slash'},seal:{name:'王印',power:'revolt'}},
+ skins:{wine:'紅玉',jade:'翡翠'},
+ kinds:{five:{name:'5',skill:'skip'},eight:{name:'8',skill:'cut'},king:{name:'K',skill:'tax'}},
+ skills:{skip:'5スキップ',cut:'8斬り',tax:'Kの徴税'}
+}
+function fresh(){
+ return {name:'旅人',level:1,chips:0,games:0,wins:0,
+ owned:{actors:['raven','moon'],items:['blade'],skins:['wine','jade']},
+ actor:'raven',item:null,skin:'wine',volume:40,motion:true}
+}
+
+
+const slots={actor:'actors',item:'items',skin:'skins'}
+function valid(p){
+ return !!p && typeof p.name==='string' && !!p.name.trim() && p.name.length<=16 &&
+ ['level','chips','games','wins','volume'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0) &&
+ p.volume<=100 && p.wins<=p.games && typeof p.motion==='boolean' &&
+ Object.entries(slots).every(([k,g])=>(typeof p[k]==='string'||(k==='item'&&p[k]===null))&&
+ Array.isArray(p.owned?.[g])&&p.owned[g].every(x=>typeof x==='string'))
+}
+function restore(raw){
+ const p=fresh()
+ if(!valid(raw))return p
+ for(const k of Object.keys(p))if(k!=='owned')p[k]=raw[k]
+ for(const [k,g] of Object.entries(slots)){
+  const ids=raw.owned[g].filter(x=>Object.hasOwn(defs[g],x))
+  if(ids.length||k==='item')p.owned[g]=ids
+  if(!p.owned[g].includes(p[k]))p[k]=k==='item'?null:p.owned[g][0]
+ }
+ return p
+}
+function powers(p,extra=[],d=defs){
+ return ['actor','item'].flatMap(source=>{
+  const id=p[source],power=d[slots[source]][id]?.power
+  return power?[{source,id,power}]:[]
+ }).concat(extra.map(power=>({source:'match',power})))
+}
+function card(id,kind,suit,level=1){
+ return {id,kind,suit,skill:defs.kinds[kind].skill,level}
+}
+const seat=i=>Number.isInteger(i)&&i>=0&&i<4
+function transfer(m,from,to,id){
+ if(!seat(from)||!seat(to)||from===to)return m
+ const c=m.hands[from].find(x=>x.id===id)
+ if(!c)return m
+ return {...m,hands:m.hands.map((h,i)=>i===from?h.filter(x=>x!==c):i===to?[...h,c]:h)}
+}
+function view(m,i){
+ if(!seat(i)||!m.seats[i])return null
+ return structuredClone({phase:m.phase,turn:m.turn,field:m.field,hand:m.hands[i],
+ seats:m.seats.map((s,j)=>s&&({...s,count:m.hands[j].length,abilities:powers(s,m.effects[j])}))})
+}
+function step(state,a){
+ const {profile:p,match:m}=state
+ const fail={state,events:[],ok:false}
+ const done=patch=>({state:{...state,...patch},events:[{...a}],ok:true})
+ if(!m){
+  if(a.type==='edit'){
+   const {key,value}=a
+   if(![...Object.keys(slots),'name','motion','volume'].includes(key))return fail
+   if(slots[key]&&!(key==='item'&&value===null)&&!p.owned[slots[key]].includes(value))return fail
+   const profile={...p,[key]:value}
+   return valid(profile)?done({profile}):fail
+  }
+  if(a.type==='open')return done({match:{phase:'seating',turn:null,field:[],
+   seats:Array(4).fill(null),hands:[[],[],[],[]],effects:[[],[],[],[]]}})
+  return fail
+ }
+ const {index:i,id}=a
+ if(!seat(i))return fail
+ if(a.type==='leave'&&m.seats[i]?.id===id&&id==='me')return done({match:null})
+ if(a.type!=='join'||m.seats[i]||m.seats.some(s=>s?.id===id)||!['me','cpu1','cpu2','cpu3'].includes(id))return fail
+ const {name,actor,item,skin}=id==='me'?p:{...fresh(),name:'CPU '+id.slice(-1),actor:id==='cpu2'?'raven':'moon'}
+ const seats=m.seats.slice()
+ seats[i]={id,name,actor,item,skin}
+ return done({match:{...m,seats,phase:seats.every(Boolean)?'ready':'seating'}})
+}
+
+
+
+
+function connect(storage){
+ try{
+  const db=createSaveStore({gameId:'makyo-daifugo',appVersion:version,schemaVersion:1,validate:valid,storage})
+  const r=db.load()
+  if(r.ok||r.code==='EMPTY')return {profile:restore(r.record?.payload),write:p=>db.save(p,{critical:true}).ok}
+ }catch{}
+ return {profile:restore(),blocked:true,write:()=>false}
+}
+
+
+
+
+
+const d=defs
+const db=connect(),root=document.querySelector('main')
+let state={profile:db.profile,match:null},page='title',draft=state.profile.name
+let notice=db.blocked?'読込不可・保存停止中':'',offline='確認中'
+const titles={lobby:'メインロビー',cpu:'CPU対戦',table:'対戦準備',net:'オンライン対戦',shop:'交換所',room:'個室',book:'収蔵庫',prefs:'設定'}
+const esc=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const btn=(action,label,cls='')=>`<button class="${cls}" data-action="${action}">${label}</button>`
+const go=(id,label=titles[id],cls)=>btn('go/'+id,label,cls)
+const emblem=p=>`<div class="seal ${p.skin}"><strong>${p.actor==='moon'?'☾':'♠'}</strong><small>· ${d.skins[p.skin]} ·</small></div>`
+const bio=p=>`<section class="bio">${emblem(p)}<div><small>Lv.${p.level}　 /　${p.chips} チップ</small><h2>${esc(p.name)}</h2>${d.actors[p.actor].name}<p>${powers(p).map(x=>d.powers[x.power]).join(' ・ ')}</p></div></section>`
+const list=(obj,fn)=>Object.entries(obj).map(([id,o])=>fn(id,o)).join('')
+function render(){
+ const p=state.profile
+ root.dataset.page=page
+ if(page==='title'){
+  root.innerHTML=`<article><small>♠　 M A K Y O　 C A S I N O　 ♠</small><h1>魔境大富豪</h1><div class="divider">◆</div>${go('lobby','ロビーへ　›','gold')}<footer>DIVE Ⅱ GAME　 /　v${version}</footer></article>`
+  return
+ }
+ const row=(k,label,g)=>`<label>${label}</label><div class="options">${p.owned[g].map(id=>btn(k+'/'+id,d[g][id].name||d[g][id],p[k]===id?'active':'')).join('')}${k==='item'?btn('item/','解除',!p.item?'active':''):''}</div>`
+ let html=''
+ switch(page){
+ case 'lobby':
+ html=`<div class="split">${bio(p)}<section><small>対戦卓</small><div class="pair">${go('cpu','♠　CPU対戦','gold')}${go('net','オンライン対戦')}</div><small>施設</small><div class="pair">${go('room','マイページ（個室）')}${go('shop','ショップ（交換所）')}${go('book','図鑑（収蔵庫）')}${go('prefs')}</div></section></div>`
+ break
+ case 'room':
+ html=`<div class="split">${bio(p)}<section class="form"><label for="name">名前</label><div class="options"><input id="name" maxlength="16" value="${esc(draft)}">${btn('name','保存','gold')}</div>
+ ${row('actor','キャラ','actors')}${row('item','装備','items')}${row('skin','スキン','skins')}
+ <label>戦績</label><small>${p.games} 戦　${p.wins} 勝</small></section></div>`
+ break
+ case 'cpu':html=`<article><small>対戦設定</small><h2>あなた ＋ CPU 3人</h2><p>今回は着席まで体験できます。</p>${go('table','卓に着く','gold')}</article>`;break
+ case 'table':{
+ const m=view(state.match,0)
+ html=`<div class="table"><b>♠　着席完了　♠</b>${m.seats.map(s=>`<div class="seat ${s.skin}">${esc(s.name)}<small>${d.actors[s.actor].name} · ${d.skins[s.skin]}</small><small>${s.item?d.items[s.item].name+' ／ ':''}${s.abilities.map(a=>d.powers[a.power]).join('・')}</small></div>`).join('')}</div>`;break}
+ case 'net':html='<article><small>ONLINE</small><h2>準備中</h2></article>';break
+ case 'shop':html=`<section><small>仮商品　／　閲覧のみ</small><div class="pair">${list(d.items,(id,o)=>`<article><h2>${o.name}</h2>${d.powers[o.power]}<p>${p.owned.items.includes(id)?'所持済み':'未所持'}</p></article>`)}</div></section>`;break
+ case 'book':html=`<div class="catalog">${[['キャラ固有',d.actors],['装備能力',d.items],['札とスキル',d.kinds]].map(([title,group])=>`<section><small>${title}（仮）</small>${list(group,(_,o)=>`<p>${o.name}　›　${d.powers[o.power]||d.skills[o.skill]}</p>`)}</section>`).join('')}</div>`;break
+ case 'prefs':html=`<section class="settings"><label for="vol">音量　<output>${p.volume}</output></label><input type=range id=vol value="${p.volume}">${btn('motion','演出　'+(p.motion?'ON':'OFF'))}<small>音・演出は設定の保存のみ</small><p id="status">${offline}</p><small>魔境大富豪 v${version}　 /　 DIVEⅡCORE 0.2.0</small></section>`
+ }
+ root.innerHTML=`<header>${page==='lobby'?go('title','‹ タイトル'):go('lobby',page==='table'?'退出':'‹ ロビー')}<h3>${titles[page]}</h3><small role=status>${notice}</small>${page==='table'?go('cpu','対戦設定へ'):''}</header><div class="body">${html}</div>`
+}
+function edit(key,value){
+ const result=step(state,{type:'edit',key,value})
+ if(!result.ok)notice='入力を確認してください'
+ else if(!db.write(result.state.profile))notice='保存失敗・未反映'
+ else {state=result.state;notice='保存済み'}
+ render()
+}
+root.onclick=e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ const [key,id]=button.dataset.action.split('/')
+ if(key==='go'){
+  if(state.match)state=step(state,{type:'leave',index:0,id:'me'}).state
+  if(id==='table'){
+   state=step(state,{type:'open'}).state
+   ;['me','cpu1','cpu2','cpu3'].forEach((id,index)=>state=step(state,{type:'join',index,id}).state)
+  }
+  page=id;draft=state.profile.name;notice=db.blocked?'読込不可・保存停止中':'';render()
+ }else if(key==='name'){draft=draft.trim();edit(key,draft)}
+ else if(key==='motion')edit(key,!state.profile.motion)
+ else edit(key,id||null)
+}
+root.oninput=e=>{
+ if(e.target.id==='name')draft=e.target.value
+ if(e.target.id==='vol')root.querySelector('output').textContent=e.target.value
+ root.querySelector('[role=status]').textContent=''
+}
+root.onchange=e=>{if(e.target.id==='vol')edit('volume',+e.target.value)}
+render()
+function status(msg){
+ offline=msg
+ const node=document.querySelector('#status')
+ if(node)node.textContent=msg
+}
+async function setup(){
+ if(!('serviceWorker' in navigator)||location.protocol==='file:')return status('オフライン非対応の起動方法')
+ const sw=navigator.serviceWorker
+ const reg=await sw.register('./sw.js',{scope:'./',updateViaCache:'none'})
+ const check=()=>reg.active?.postMessage('check')
+ sw.addEventListener('message',e=>{
+  if(e.source!==reg.active||!e.data.makyo)return
+  status(e.data.makyo!==version?'更新あり・全画面を閉じて再起動':e.data.ready?'オフライン準備完了':'オフライン未準備')
+ })
+ sw.addEventListener('controllerchange',check)
+ reg.addEventListener('updatefound',()=>{
+  const worker=reg.installing
+  worker.onstatechange=()=>{if(worker.state==='installed'&&reg.active)status('更新あり・全画面を閉じて再起動')}
+ })
+ if(reg.waiting)status('更新あり・全画面を閉じて再起動')
+ else if(reg.active)check()
+ else {await sw.ready;check()}
+ addEventListener('online',()=>reg.update().catch(()=>{}))
+}
+setup().catch(()=>status('オフライン未準備'))
+
+</script></body></html>

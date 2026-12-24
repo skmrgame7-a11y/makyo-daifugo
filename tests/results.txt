@@ -1,0 +1,10 @@
+PASS profile / ownership / independent sources / skin
+PASS 101 deterministic preparation sequences / seats / privacy / transfer / exit
+PASS save / unknown IDs / failed write / corruption preserved
+143.0.7499.0
+PASS 844 390 original tour rotation restart offline
+PASS 667 375 original tour rotation restart offline
+PASS 1366 768 original tour rotation restart offline
+PASS 844 390 alternate tour rotation restart offline
+PASS standalone
+PASS simulated upgrade 0.0.9 -> 0.1.0
