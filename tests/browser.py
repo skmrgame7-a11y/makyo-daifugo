@@ -70,14 +70,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  def build(v):
   (t/'makyo/version.js').write_text("export const version='"+v+"'\n")
   subprocess.check_call([sys.executable,'build.py'],cwd=t)
- build('0.0.9')
- c=b.new_context();start(c);click('go/lobby');click('go/room');click('actor/moon');click('go/lobby');click('go/prefs');has('0.0.9');has('オフライン準備完了')
  build('0.1.0')
+ c=b.new_context();start(c);click('go/lobby');click('go/room');click('actor/moon');click('go/lobby');click('go/prefs');has('0.1.0');has('オフライン準備完了')
+ build('0.2.0')
  p.evaluate('async()=>await (await navigator.serviceWorker.ready).update()')
  has('更新あり');p.close()
  start(c)
  p.evaluate('async()=>{const r=await navigator.serviceWorker.ready;for(let i=0;i<100&&(r.waiting||r.installing);i++)await new Promise(resolve=>setTimeout(resolve,50))}')
- p.reload();click('go/lobby');has('月の占師');click('go/prefs');has('0.1.0');has('オフライン準備完了')
- c.close();print('PASS simulated upgrade 0.0.9 -> 0.1.0')
+ p.reload();click('go/lobby');has('月の占師');click('go/prefs');has('0.2.0');has('オフライン準備完了')
+ c.close();print('PASS simulated upgrade 0.1.0 -> 0.2.0')
  assert not errors,errors
  b.close();server.shutdown()

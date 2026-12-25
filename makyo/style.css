@@ -47,3 +47,17 @@ section{border:1px solid var(--edge);border-radius:12px;padding:clamp(10px,2vw,3
 .seat small{display:block;font-size:.86em}
 .seat:nth-child(2){top:82%}.seat:nth-child(3){left:16%}.seat:nth-child(4){top:18%}.seat:nth-child(5){left:84%}
 @media(max-height:430px){.bio{gap:.4em}.bio h2{margin:.1em}section{padding:10px}.options button{padding:.35em}.form{gap:6px}.seat{padding:.25em}.body{padding:1vh 0}}
+.arena{flex:1;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse,#185949,#082822);border:4px double #aa874e;border-radius:24px;padding:1.6vh 3vw;text-align:center}
+.rivals,.pile,.myhand,.actions{display:flex;justify-content:center;align-items:center;gap:.6vw}
+.rival{background:#071c1ad9;padding:.35em 1em;border-radius:30px;border:1px solid #477367;width:30%}
+.lit{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px #fac45755}
+.poker{display:grid;place-content:center;line-height:1.06;font:bold min(3.5vw,6vh) Georgia,serif;color:#171c30;background:linear-gradient(140deg,#fff,#eee6d4);width:min(6.5vw,12vh);height:21vh;padding:0;border:0;box-shadow:0 2px 5px #0006}
+.poker.red{color:#ac203b}
+.myhand{padding:4vh 0 1.8vh}
+.poker[aria-pressed=true]{transform:translateY(-2.6vh);outline:3px solid #f9c261;background:#fff2ba}
+.pile .poker{height:17vh;width:11vh;cursor:default}
+.note{font-size:.92em;color:#eddbb1}
+.actions small{margin-right:auto}
+.actions button{width:17vw}
+.actions button:disabled{opacity:.42;cursor:default}
+@media(max-height:400px){.arena{padding:3px 10px}.rival{padding:3px}.note{font-size:12px}.actions button{min-height:36px}}

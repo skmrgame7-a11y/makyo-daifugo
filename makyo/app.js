@@ -13,7 +13,39 @@ const go=(id,label=titles[id],cls)=>btn('go/'+id,label,cls)
 const emblem=p=>`<div class="seal ${p.skin}"><strong>${p.actor==='moon'?'☾':'♠'}</strong><small>· ${d.skins[p.skin]} ·</small></div>`
 const bio=p=>`<section class="bio">${emblem(p)}<div><small>Lv.${p.level}　 /　${p.chips} チップ</small><h2>${esc(p.name)}</h2>${d.actors[p.actor].name}<p>${powers(p).map(x=>d.powers[x.power]).join(' ・ ')}</p></div></section>`
 const list=(obj,fn)=>Object.entries(obj).map(([id,o])=>fn(id,o)).join('')
+import {faces,deal,legal,move,choose} from './round.js'
+let selected=[],botTimer
+const ranks=['大富豪','富豪','貧民','大貧民']
+function paintRound(m){
+ clearTimeout(botTimer)
+ if(m.phase==='finished'){
+ root.innerHTML='<article><small>対戦結果　／　練習卓</small><h2>あなたは'+ranks[m.order.indexOf(0)]+'</h2>'+m.order.map((j,k)=>'<p>'+(k+1)+'位　'+ranks[k]+'　'+esc(m.seats[j].name)+'</p>').join('')+btn('deal','もう一局','gold')+' '+go('lobby','ロビーへ')+'</article>'
+ return
+ }
+ const mine=m.turn===0
+ const cardUI=(c,hand)=>`<button data-action="${hand?'pick/'+c.id:'noop'}" class="poker ${c.id%2?'':'red'}" ${hand?'aria-pressed="'+selected.includes(c.id)+'"':'disabled'}><strong>${faces[c.rank]}</strong><span>${c.suit}</span></button>`
+ const players=m.seats.slice(1).map((o,k)=>{
+ const j=k+1
+ return `<div class="rival ${m.turn===j?'lit':''}">${esc(o.name)}　<b>${m.order.includes(j)?(m.order.indexOf(j)+1)+'位':m.passed.includes(j)?'パス':m.hands[j].length+' 枚'}</b></div>`
+ }).join('')
+ root.innerHTML=`<header>${btn('quit','退出')}<b>♠　練習卓</b><small>${m.order.includes(0)?'あなたは '+(m.order.indexOf(0)+1)+'位':mine?'あなたの番':esc(m.seats[m.turn].name)+' の番'}</small></header>
+ <div class="arena"><div class="rivals">${players}</div>
+ <div class="pile">${m.field.length?m.field.map(c=>cardUI(c,false)).join(''):'<small>'+(m.opening?'♦3 を含めて出す':'場は空です')+'</small>'}</div>
+ <div class="note">${esc(m.note)}</div></div>
+ <div class="myhand">${m.hands[0].map(c=>cardUI(c,true)).join('')}</div>
+ <div class="actions"><small>${m.hands[0].length} 枚　${m.field.length?faces[m.field[0].rank]+' より強い札 × '+m.field.length:'同じ数字をまとめて出せます'}</small>
+ <button data-action="pass" ${legal(m,0,[])?'':'disabled'}>パス</button><button class="gold" data-action="submit" ${selected.length&&legal(m,0,selected)?'':'disabled'}>出す</button></div>`
+ if(!mine)botTimer=setTimeout(()=>{
+ if(state.match!==m)return
+ state.match=move(m,m.turn,choose(m.hands[m.turn],m.field))
+ render()
+ },state.profile.motion?750:320)
+}
+
 function render(){
+ clearTimeout(botTimer)
+ if(['playing','finished'].includes(state.match?.phase))return paintRound(state.match)
+
  const p=state.profile
  root.dataset.page=page
  if(page==='title'){
@@ -31,10 +63,10 @@ function render(){
  ${row('actor','キャラ','actors')}${row('item','装備','items')}${row('skin','スキン','skins')}
  <label>戦績</label><small>${p.games} 戦　${p.wins} 勝</small></section></div>`
  break
- case 'cpu':html=`<article><small>対戦設定</small><h2>あなた ＋ CPU 3人</h2><p>今回は着席まで体験できます。</p>${go('table','卓に着く','gold')}</article>`;break
+ case 'cpu':html=`<article><small>対戦設定</small><h2>あなた ＋ CPU 3人</h2><p>練習卓 ｜ ♦3 から開始。3 が最弱、2 が最強。<br>同じ数字を同じ枚数で返します。パスは場が流れるまで。<br>ジョーカー・階段・特殊効果なし。戦績には残りません。</p>${go('table','卓に着く','gold')}</article>`;break
  case 'table':{
  const m=view(state.match,0)
- html=`<div class="table"><b>♠　着席完了　♠</b>${m.seats.map(s=>`<div class="seat ${s.skin}">${esc(s.name)}<small>${d.actors[s.actor].name} · ${d.skins[s.skin]}</small><small>${s.item?d.items[s.item].name+' ／ ':''}${s.abilities.map(a=>d.powers[a.power]).join('・')}</small></div>`).join('')}</div>`;break}
+ html=`<div class="table">${btn('deal','対戦開始','gold')}${m.seats.map(s=>`<div class="seat ${s.skin}">${esc(s.name)}<small>${d.actors[s.actor].name} · ${d.skins[s.skin]}</small><small>${s.item?d.items[s.item].name+' ／ ':''}${s.abilities.map(a=>d.powers[a.power]).join('・')}</small></div>`).join('')}</div>`;break}
  case 'net':html='<article><small>ONLINE</small><h2>準備中</h2></article>';break
  case 'shop':html=`<section><small>仮商品　／　閲覧のみ</small><div class="pair">${list(d.items,(id,o)=>`<article><h2>${o.name}</h2>${d.powers[o.power]}<p>${p.owned.items.includes(id)?'所持済み':'未所持'}</p></article>`)}</div></section>`;break
  case 'book':html=`<div class="catalog">${[['キャラ固有',d.actors],['装備能力',d.items],['札とスキル',d.kinds]].map(([title,group])=>`<section><small>${title}（仮）</small>${list(group,(_,o)=>`<p>${o.name}　›　${d.powers[o.power]||d.skills[o.skill]}</p>`)}</section>`).join('')}</div>`;break
@@ -53,6 +85,20 @@ root.onclick=e=>{
  const button=e.target.closest('button')
  if(!button)return
  const [key,id]=button.dataset.action.split('/')
+ if(key==='deal'){selected=[];state.match=deal(state.match);return render()}
+ if(key==='quit'){
+  if(!confirm('この対戦を終了してロビーへ戻りますか？'))return
+  state=step(state,{type:'leave',index:0,id:'me'}).state;page='lobby';return render()
+ }
+ if(key==='pick'){
+  if(state.match.turn!==0)return
+  const x=Number(id)
+  selected=selected.includes(x)?selected.filter(j=>j!==x):selected.length&&selected[0]>>2!==x>>2?[x]:[...selected,x]
+  return render()
+ }
+ if(key==='pass'||key==='submit'){
+  state.match=move(state.match,0,key==='pass'?[]:selected);selected=[];return render()
+ }
  if(key==='go'){
   if(state.match)state=step(state,{type:'leave',index:0,id:'me'}).state
   if(id==='table'){

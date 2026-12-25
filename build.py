@@ -38,7 +38,7 @@ self.onfetch=e=>{
 """)
 html=(folder/'index.html').read_text()
 js=''
-for f in ['version','core/save','data','engine','storage','app']:
+for f in ['version','core/save','data','engine','storage','round','app']:
  s=(folder/(f+'.js')).read_text()
  js+=re.sub('^import .*$', '',s,flags=re.M).replace('export ','')+'\n'
 Path('play.html').write_text(html.split('<link')[0]+'<style>'+(folder/'style.css').read_text()+'</style><body><main></main><aside>↻　端末を横向きにしてください</aside><script type=module>'+js+'</script></body></html>')
